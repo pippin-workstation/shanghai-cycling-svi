@@ -1,0 +1,24 @@
+# Raw panoramas, file lists, renders and run outputs never go into git
+baidu_streetview/**
+!baidu_streetview/README.md
+work/
+docker/.env
+
+# EPB materials: keep the code, ignore weights, images and data tables
+epb_original/**/*.pt
+epb_original/**/*.pth
+epb_original/**/*.onnx
+epb_original/**/*.safetensors
+epb_original/**/*.bin
+epb_original/**/*.ckpt
+epb_original/**/*.jpg
+epb_original/**/*.jpeg
+epb_original/**/*.png
+epb_original/**/*.zip
+epb_original/data/
+
+# Python
+__pycache__/
+*.egg-info/
+.pytest_cache/
+.venv/

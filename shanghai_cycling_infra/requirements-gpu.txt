@@ -1,0 +1,8 @@
+# Stages 2a and 3 (segmentation, lane separation). Installed by
+# scripts\windows\setup_env.ps1 after PyTorch, which comes from the PyTorch
+# index matching the CUDA driver, e.g.
+#   pip install torch torchvision --index-url https://download.pytorch.org/whl/cu124
+transformers>=4.40
+safetensors>=0.4
+huggingface_hub>=0.23
+ultralytics>=8.2

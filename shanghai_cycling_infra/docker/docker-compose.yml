@@ -1,0 +1,39 @@
+# vLLM OpenAI-compatible server for the MLLM stage.
+# Windows: Docker Desktop with the WSL2 backend; NVIDIA GPU support is built in
+# with a current NVIDIA driver (no CUDA install needed on Windows itself).
+#
+#   cd docker
+#   copy .env.example .env        (then edit .env)
+#   docker compose up -d
+#   docker compose logs -f vllm   (wait for "Application startup complete")
+#
+# The pipeline talks to http://localhost:${VLLM_PORT}/v1 and sends images
+# inside the requests, so the container never reads the image folders.
+services:
+  vllm:
+    image: ${VLLM_IMAGE}
+    container_name: svipipe-vllm
+    ports:
+      - "${VLLM_PORT:-8000}:8000"
+    volumes:
+      - ${MODELS_DIR}:/models:ro
+    shm_size: "16gb"
+    environment:
+      - HF_HUB_OFFLINE=1
+      - TRANSFORMERS_OFFLINE=1
+    command: >
+      --model /models/${MODEL_SUBDIR}
+      --served-model-name ${SERVED_MODEL_NAME}
+      --max-model-len ${MAX_MODEL_LEN}
+      --gpu-memory-utilization ${GPU_MEM_UTIL}
+      --limit-mm-per-prompt ${LIMIT_MM}
+      --seed 0
+      ${VLLM_EXTRA_ARGS}
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+    restart: unless-stopped

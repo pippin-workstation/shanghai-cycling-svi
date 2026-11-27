@@ -1,0 +1,151 @@
+# Run config: Shanghai Inner Ring, first scoring run on the Baidu 2022 panoramas.
+#
+# Paths: absolute Windows paths with forward slashes (D:/svi/panos) work.
+# Relative paths resolve against shanghai_cycling_infra/, so `roads`, `area`
+# and the epb_original/ files come from the repository (epb_original/data and
+# epb_original/anchors are not in git: copy them next to the repo).
+# For another study area, copy this file rather than editing it.
+
+run_name: inner_ring_2022
+
+paths:
+  pano_dir: D:/baidu_svi/baidu_pano_innerring_3km   # TODO: copy of tongji_data/00_svi_raw/baidu_pano_innerring_3km (scripts/extract_area.py); inner_ring/ alone is enough for the EPB replication
+  work_dir: D:/xzp/shanghai_cycling_svi/work    # TODO: local NVMe with at least 100 GB free
+  models_dir: D:/models                   # CV weights (and vLLM weights if run locally)
+  roads: ../bikeability_tale_of_two_cities/data/raw/shanghai/osm/shanghai_osm_highways_20261014.parquet
+  area: ../bikeability_tale_of_two_cities/code/outputs/study_area/study_area_shanghai.gpkg
+
+area:
+  filter: {layer: study_area}   # Inner Ring polygon (114.5 km2)
+
+crs:
+  filename_crs: auto            # the 5 samples read as WGS84; confirm on the full file list
+  metric_epsg: 32651            # UTM 51N, metres
+
+audit:
+  filelist: null                # CSV (relpath[,bytes]) to audit file names without the images
+  probe: true                   # decode 1/8 thumbnails: corrupt / blank / duplicate images
+  workers: 8
+  thumb_scale: 8
+  expected_size: [4096, 2048]
+  min_bytes: 20000
+  blank_std: 4.0
+  dark_mean: 15.0
+  crs_sample: 3000
+
+snap:
+  max_dist_m: 25
+  elevated_search_m: 30
+  bearing_window_m: 5
+  spacing_m: null               # null = keep all; 50 = one panorama per 50 m of each OSM way (EPB)
+  highway_include: [motorway, motorway_link, trunk, trunk_link, primary, primary_link,
+                    secondary, secondary_link, tertiary, tertiary_link, unclassified,
+                    residential, living_street, service, pedestrian, road, track]
+
+views:
+  # EPB image unit (EPB anchors): 512x512, 90 deg FOV, pitch 0, along the vehicle
+  # heading ("front", EPB suffix _0) or behind it ("back", _180).
+  orientation: fixed_offset     # fixed_offset | road_axis | pano_relative
+  forward_yaw_offset: 90        # 2022 samples: vehicle heading ~ +90 deg from the centre; calibrate with `orient --sample 300`
+  orient_min_strength: 0.1      # road_axis mode: weaker axes fall back to the offset
+  select: in_area
+  exclude_match_types: [elevated]
+  views:
+    - {name: front, yaw: 0,   pitch: 0, fov: 90, width: 512, height: 512}
+    - {name: right, yaw: 90,  pitch: 0, fov: 90, width: 512, height: 512}
+    - {name: back,  yaw: 180, pitch: 0, fov: 90, width: 512, height: 512}
+    - {name: left,  yaw: 270, pitch: 0, fov: 90, width: 512, height: 512}
+  jpeg_quality: 95
+  interpolation: linear
+  shard_chars: 2
+  workers: 8
+
+orient_check:
+  n: 24
+  seed: 42
+
+orient:
+  pano_width: 1024              # panoramas decoded at 1/4 scale for the road-axis estimate
+  band_deg: [-15, -1]           # latitude band just below the horizon
+  batch_size: 8
+  seed: 0
+
+cv:
+  device: cuda                  # cuda | cpu
+  io_threads: 8
+  chunk: 512
+  segmentation:
+    backend: segformer          # EPB's DeepLabV3+ weights are not in the EPB materials
+    model: nvidia/segformer-b5-finetuned-cityscapes-1024-1024   # HF id or a folder under models_dir
+    fp16: true
+    batch_size: 16
+    views: null                 # null = all views
+  separation:
+    backend: ultralytics        # ultralytics (EPB weights) | vlm (zero-shot, validate first) | none
+    weights: D:/models/epb_lane_separation.pt   # TODO: EPB YOLOv8 weights (not on the TOSHIBA drive)
+    class_map: {}               # model class name -> EPB class, if the names differ
+    strip_views: [front, right, back, left]     # EPB classified a 4-view strip per point
+    batch_size: 16
+
+context:
+  poi:
+    enabled: false              # EPB Java prompts have no POI; true = EPB paper's 500 m POI (reconstruction)
+    path: epb_original/data/poi/poi_for_html_tool.csv
+    datum: wgs84
+    radius_m: 500
+    categories: [business, office, shopping, culture, sports, education, transportation]
+
+mllm:
+  # EPB scored with qwen-vl-plus on DashScope (QwenVLApiService). For a local
+  # model instead, use base_url http://localhost:8000/v1, model = the vLLM
+  # served-model-name, and remove api_key_env.
+  base_url: https://dashscope.aliyuncs.com/compatible-mode/v1
+  api_key_env: DASHSCOPE_API_KEY          # the key stays in the environment, never in this file
+  model: qwen-vl-plus
+  params:                                 # EPB QwenVLApiService
+    temperature: 0.7
+    top_p: 0.9
+    top_k: 50
+    repetition_penalty: 1.1
+    max_tokens: 2048
+  timeout_s: 180
+  max_retries: 4
+  concurrency: 4                          # DashScope rate limits; raise for a local server
+  prompt_set: epb_java
+  dimensions: [accessibility, safety, comfort]   # EPB paper; feasibility and pleasantness also available
+  versions: [image_only, geo_context]
+  score_views: [front]                    # EPB scored one image per point
+  elo: {initial: 1000, k: 60, scale: 400} # EPB EloRatingService
+  pairing: epb_code                       # epb_code (EPB app) | swiss (EPB paper: similar ratings)
+  randomise_order: true                   # which image is shown as 场景A
+  seed: 2022
+  parse_retries: 1
+  stop:
+    games_per_image: 20                   # valid comparisons per image and run
+    games_quantile: 0.02
+    max_rounds: 40
+    rank_stability: null                  # e.g. 0.995 to stop early (Spearman vs 2 rounds back)
+    mean_abs_change: null                 # EPB paper's tolerance criterion, if wanted
+    min_games: 10
+  max_calls: null                         # hard cap on API calls per invocation (budget)
+  price_per_1k_tokens: {}                 # e.g. {input: 0.0015, output: 0.0045} for cost estimates
+  est_prompt_tokens: 2600
+  est_completion_tokens: 600
+
+qa:
+  match_m: 15
+  human_elo: []                           # used by configs/epb_anchors.yaml
+  epb_scores_dir: epb_original/data/mllm_scores
+  epb_separation: epb_original/data/context/street_analysis_results.csv
+  epb_gvi: epb_original/data/context/shanghai_gvi.csv
+
+bench:
+  n_pairs: 200
+  concurrency: [4, 8, 16]
+  max_tokens: 200
+  temperature: 0.0
+  seed: 0
+  n_images: 20000
+  matches_per_image: 20
+  dimensions: 3
+  versions: 2

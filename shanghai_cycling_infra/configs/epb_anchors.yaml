@@ -1,0 +1,75 @@
+# Gate 1: re-score the 100 EPB anchor images with the ported pipeline and
+# compare with their human Elo (two groups, 6 games per image and dimension).
+#
+#   python -m svipipe register -c configs/epb_anchors.yaml
+#   python -m svipipe cv       -c configs/epb_anchors.yaml
+#   python -m svipipe context  -c configs/epb_anchors.yaml
+#   python -m svipipe mllm     -c configs/epb_anchors.yaml --dry-run
+#   python -m svipipe mllm     -c configs/epb_anchors.yaml
+#   python -m svipipe qa       -c configs/epb_anchors.yaml
+#
+# Settings not listed here are the same as in inner_ring.yaml; keep the two
+# files in step when the MLLM settings change.
+
+run_name: epb_anchors
+
+paths:
+  work_dir: D:/xzp/shanghai_cycling_svi/work_epb   # TODO
+  models_dir: D:/models
+  roads: ../bikeability_tale_of_two_cities/data/raw/shanghai/osm/shanghai_osm_highways_20261014.parquet
+
+register:
+  images: epb_original/anchors
+  view_map: {"0": front, "180": back}
+  datum: wgs84
+
+crs:
+  metric_epsg: 32651
+
+cv:
+  device: cuda
+  io_threads: 8
+  chunk: 512
+  segmentation:
+    backend: segformer
+    model: nvidia/segformer-b5-finetuned-cityscapes-1024-1024
+    fp16: true
+    batch_size: 16
+  separation:
+    backend: none               # anchors are single views; EPB classified 4-view strips
+
+context:
+  poi:
+    enabled: false
+    path: epb_original/data/poi/poi_for_html_tool.csv
+    datum: wgs84
+    radius_m: 500
+    categories: [business, office, shopping, culture, sports, education, transportation]
+
+mllm:
+  base_url: https://dashscope.aliyuncs.com/compatible-mode/v1
+  api_key_env: DASHSCOPE_API_KEY
+  model: qwen-vl-plus
+  params: {temperature: 0.7, top_p: 0.9, top_k: 50, repetition_penalty: 1.1, max_tokens: 2048}
+  timeout_s: 180
+  max_retries: 4
+  concurrency: 4
+  prompt_set: epb_java
+  dimensions: [feasibility, accessibility, safety, comfort, pleasantness]   # human Elo has all five
+  versions: [image_only, geo_context]
+  score_views: all
+  elo: {initial: 1000, k: 60, scale: 400}
+  pairing: epb_code
+  randomise_order: true
+  seed: 2022
+  parse_retries: 1
+  stop: {games_per_image: 20, games_quantile: 0.02, max_rounds: 40, min_games: 10}
+  est_prompt_tokens: 2600
+  est_completion_tokens: 600
+
+qa:
+  match_m: 15
+  human_elo:
+    - epb_original/data/human_elo/elo_rankings_full_6_7.csv
+    - epb_original/data/human_elo/elo_rankings_full_6_11.csv
+  epb_scores_dir: epb_original/data/mllm_scores

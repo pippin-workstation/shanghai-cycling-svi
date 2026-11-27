@@ -1,0 +1,62 @@
+# Shanghai cycling SVI — repo hygiene
+
+This repository holds **code, configuration and small reports only**.
+The 143 GB panorama images, Python environments and large run outputs are
+NOT versioned here. See the top-level README for the two-machine workflow.
+
+# Large data (images never enter git)
+baidu_streetview/
+*.jpg
+*.jpeg
+*.png
+!reports/**/*.png
+
+# Run outputs and intermediate artefacts
+work/
+**/work/
+*.parquet
+!bikeability_tale_of_two_cities/data/raw/shanghai/osm/*.parquet
+
+# Python environments and caches
+conda_envs/
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.Rproj.user/
+
+# Model weights and binaries
+*.pt
+*.pth
+*.onnx
+*.safetensors
+*.bin
+*.ckpt
+*.zip
+*.7z
+*.whl
+
+# Logs and local state
+*.log
+.DS_Store
+Thumbs.db
+Desktop.ini
+*.swp
+
+# Secrets — never commit credentials
+.env
+.env.*
+docker/.env
+*key*
+*secret*
+*password*
+*credential*
+*.pem
+!docker/.env.example
+!shanghai_cycling_infra/docker/.env.example
+
+# macOS resource-fork junk (AppleDouble / Finder metadata)
+._*
