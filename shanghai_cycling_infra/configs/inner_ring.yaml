@@ -117,7 +117,7 @@ mllm:
   score_views: [front]                    # EPB scored one image per point
   elo: {initial: 1000, k: 60, scale: 400} # EPB EloRatingService
   pairing: epb_code                       # epb_code (EPB app) | swiss (EPB paper: similar ratings)
-  randomise_order: true                   # which image is shown as 场景A
+  randomise_order: true                   # which image is shown as Scene A
   seed: 2022
   parse_retries: 1
   stop:

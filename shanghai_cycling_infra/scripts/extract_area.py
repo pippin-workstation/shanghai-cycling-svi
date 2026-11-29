@@ -15,7 +15,7 @@ no folder holds more than a few thousand files.
 Resumable: a file that already exists with the right size is skipped.
 
 Usage:
-    python scripts/extract_area.py --zip /Volumes/TOSHIBA/上海全景街景/shanghai.zip \
+    python scripts/extract_area.py --zip /Volumes/TOSHIBA/shanghai_svi/shanghai.zip \
         --area ../bikeability_tale_of_two_cities/code/outputs/study_area/study_area_shanghai.gpkg \
         --out /Volumes/TOSHIBA/tongji_data/00_svi_raw/baidu_pano_innerring_3km
     add --dry-run to count only.
