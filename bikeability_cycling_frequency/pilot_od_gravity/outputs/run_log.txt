@@ -1,0 +1,81 @@
+[18:22:51] study area: 114.5 km2
+[18:22:52] network: 12,168 ways, 51,263 nodes, 57,448 edges; giant component 33,681 nodes (65.7%)
+[18:22:52] datum check (longitude,latitude): share of points within 15 m of the network {"wgs84": 0.781, "gcj02": 0.297, "bd09": 0.278} -> wgs84
+[18:22:52] scores safety: 7,105 images, 3,748 ways scored (30.8% of ways, 51.2% of length)
+[18:22:53] scores comfort: 7,105 images, 3,748 ways scored (30.8% of ways, 51.2% of length)
+[18:22:53] datum check (经度,纬度): share of points within 15 m of the network {"wgs84": 0.328, "gcj02": 0.135, "bd09": 0.127} -> wgs84
+[18:22:53] lane separation: 23,901 points, 4,114 ways labelled
+[18:22:53] datum check (lon,lat): share of points within 15 m of the network {"wgs84": 0.414, "gcj02": 0.245, "bd09": 0.198} -> wgs84
+[18:22:53] trips: 81,777 read from 1 file(s), datum wgs84; 39,856 kept after distance/duration filters and study-area clip; day types {'weekday': 30821, 'weekend': 9035}
+[18:22:53] cells kept: 319; candidate OD pairs: 24,554
+[18:22:54] paths found for 24,554 of 24,554 pairs (missing = disconnected, e.g. across the Huangpu)
+[18:22:54] pairs with complete exposures: 24,522
+[18:22:55] identifying variation (share of variance left after O/D fixed effects + controls):
+     exposure   sd_raw  sd_after_fe  sd_after_fe_controls  share_var_left
+path_physical 0.114134     0.091355              0.088314        0.598721
+  path_safety 0.472079     0.377575              0.356898        0.571555
+ path_comfort 0.390702     0.328448              0.327465        0.702489
+[18:23:36] models (weekday):
+       model       variable       beta  se_twoway        z  se_origin  se_dest  se_het    irr
+ M0_controls       log_dist    -2.9447     0.0644 -45.7488     0.0497   0.0510  0.0306 0.0526
+ M0_controls       circuity     0.6262     0.0774   8.0859     0.0711   0.0677  0.0604 1.8705
+ M0_controls changes_per_km    -0.0400     0.0169  -2.3718     0.0138   0.0145  0.0107 0.9608
+ M0_controls     share_main    -0.0505     0.1100  -0.4585     0.0964   0.0977  0.0821 0.9508
+ M0_controls  crosses_river     0.0000     0.0000      NaN     0.0000   0.0000  0.0000 1.0000
+ M0_controls     cov_safety    -0.1910     0.1879  -1.0165     0.1607   0.1634  0.1311 0.8261
+ M0_controls     (deviance) 29007.7675        NaN   0.6483        NaN      NaN     NaN    NaN
+M1_objective       log_dist    -2.9440     0.0649 -45.3314     0.0502   0.0514  0.0308 0.0527
+M1_objective       circuity     0.6273     0.0769   8.1605     0.0708   0.0673  0.0603 1.8726
+M1_objective changes_per_km    -0.0394     0.0173  -2.2820     0.0140   0.0148  0.0108 0.9614
+M1_objective     share_main    -0.0579     0.1111  -0.5213     0.0977   0.0985  0.0832 0.9437
+M1_objective  crosses_river     0.0000     0.0000      inf     0.0000   0.0000  0.0000 1.0000
+M1_objective     cov_safety    -0.1840     0.1874  -0.9820     0.1610   0.1631  0.1319 0.8319
+M1_objective  path_physical     0.0761     0.1943   0.3916     0.1828   0.1742  0.1612 1.0791
+M1_objective     (deviance) 29006.5036        NaN   0.6483        NaN      NaN     NaN    NaN
+M2_perceived       log_dist    -2.9507     0.0635 -46.4895     0.0492   0.0505  0.0307 0.0523
+M2_perceived       circuity     0.6239     0.0773   8.0731     0.0710   0.0663  0.0589 1.8662
+M2_perceived changes_per_km    -0.0406     0.0173  -2.3455     0.0142   0.0148  0.0110 0.9602
+M2_perceived     share_main    -0.0247     0.1143  -0.2159     0.0998   0.1007  0.0839 0.9756
+M2_perceived  crosses_river    -0.0000     0.0000 -26.4484     0.0000   0.0000  0.0000 1.0000
+M2_perceived     cov_safety    -0.1913     0.1866  -1.0253     0.1602   0.1623  0.1312 0.8259
+M2_perceived  path_physical     0.1912     0.2280   0.8386     0.2050   0.2019  0.1756 1.2107
+M2_perceived    path_safety    -0.0758     0.0656  -1.1551     0.0575   0.0565  0.0468 0.9270
+M2_perceived   path_comfort    -0.1060     0.0559  -1.8965     0.0522   0.0508  0.0467 0.8994
+M2_perceived     (deviance) 28957.2097        NaN   0.6489        NaN      NaN     NaN    NaN
+[18:29:56] out-of-sample deviance (weekday): {"M0_controls": 69083.4, "M1_objective": 69097.3, "M2_perceived": 68943.5}
+[18:35:28]   permutation 20/20
+[18:41:23]   permutation 20/20
+[18:41:23] permutation (weekday) path_safety: beta -0.0758, null mean 0.0051 (sd 0.0529), two-sided p = 0.238 (20 draws)
+[18:41:23] permutation (weekday) path_comfort: beta -0.1060, null mean 0.0037 (sd 0.0500), two-sided p = 0.048 (20 draws)
+[18:42:50] models (weekend):
+       model       variable       beta  se_twoway        z  se_origin  se_dest  se_het    irr
+ M0_controls       log_dist    -2.8010     0.0651 -43.0067     0.0511   0.0524  0.0334 0.0608
+ M0_controls       circuity     0.6015     0.0805   7.4709     0.0742   0.0736  0.0666 1.8248
+ M0_controls changes_per_km    -0.0376     0.0161  -2.3344     0.0137   0.0139  0.0109 0.9631
+ M0_controls     share_main    -0.1535     0.1084  -1.4162     0.0942   0.0995  0.0838 0.8577
+ M0_controls  crosses_river     0.0000     0.0000      NaN     0.0000   0.0000  0.0000 1.0000
+ M0_controls     cov_safety    -0.2682     0.1751  -1.5314     0.1551   0.1584  0.1359 0.7648
+ M0_controls     (deviance) 11053.2860        NaN   0.5697        NaN      NaN     NaN    NaN
+M1_objective       log_dist    -2.8015     0.0658 -42.5863     0.0517   0.0528  0.0335 0.0607
+M1_objective       circuity     0.6010     0.0801   7.5001     0.0740   0.0734  0.0667 1.8239
+M1_objective changes_per_km    -0.0380     0.0166  -2.2833     0.0139   0.0143  0.0111 0.9628
+M1_objective     share_main    -0.1503     0.1100  -1.3664     0.0948   0.1015  0.0848 0.8605
+M1_objective  crosses_river    -0.0000     0.0000 -33.4211     0.0000   0.0000  0.0000 1.0000
+M1_objective     cov_safety    -0.2712     0.1761  -1.5400     0.1567   0.1582  0.1363 0.7625
+M1_objective  path_physical    -0.0356     0.2352  -0.1515     0.2107   0.2032  0.1743 0.9650
+M1_objective     (deviance) 11053.2026        NaN   0.5697        NaN      NaN     NaN    NaN
+M2_perceived       log_dist    -2.8126     0.0636 -44.1999     0.0503   0.0514  0.0335 0.0601
+M2_perceived       circuity     0.5995     0.0805   7.4461     0.0726   0.0732  0.0644 1.8212
+M2_perceived changes_per_km    -0.0405     0.0162  -2.5058     0.0138   0.0140  0.0111 0.9603
+M2_perceived     share_main    -0.0986     0.1178  -0.8370     0.1003   0.1072  0.0876 0.9061
+M2_perceived  crosses_river     0.0000     0.0000   5.7407     0.0000   0.0000  0.0000 1.0000
+M2_perceived     cov_safety    -0.2913     0.1737  -1.6774     0.1550   0.1568  0.1359 0.7473
+M2_perceived  path_physical     0.1302     0.2662   0.4893     0.2312   0.2292  0.1874 1.1391
+M2_perceived    path_safety    -0.1207     0.0680  -1.7735     0.0577   0.0604  0.0485 0.8863
+M2_perceived   path_comfort    -0.1061     0.0617  -1.7200     0.0559   0.0553  0.0488 0.8994
+M2_perceived     (deviance) 11030.7140        NaN   0.5706        NaN      NaN     NaN    NaN
+[18:49:49] out-of-sample deviance (weekend): {"M0_controls": 51163.1, "M1_objective": 51238.5, "M2_perceived": 51114.5}
+[19:02:26]   permutation 20/20
+[19:15:01]   permutation 20/20
+[19:15:01] permutation (weekend) path_safety: beta -0.1207, null mean 0.0204 (sd 0.0853), two-sided p = 0.190 (20 draws)
+[19:15:01] permutation (weekend) path_comfort: beta -0.1061, null mean -0.0160 (sd 0.0793), two-sided p = 0.190 (20 draws)
