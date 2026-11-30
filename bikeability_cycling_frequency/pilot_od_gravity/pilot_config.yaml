@@ -1,0 +1,62 @@
+# Pilot of the v3 OD design on EPB-era data. Paths are relative to the repository root
+# (run from there) or absolute. Edit the trips block after looking at the Mobike files.
+epsg: 32651                      # UTM 51N, metres
+seed: 1
+output_dir: bikeability_cycling_frequency/pilot_od_gravity/outputs
+
+network:
+  path: bikeability_tale_of_two_cities/code/outputs/study_area/cyclable_network_shanghai.parquet
+  crs: 32651                     # the stored geometry is already projected
+  study_area: bikeability_tale_of_two_cities/code/outputs/study_area/study_area_shanghai.gpkg
+  study_area_layer: study_area_shanghai
+  study_area_row: study_area      # the layer also holds the buffer polygon
+  river: bikeability_tale_of_two_cities/data/raw/shanghai/boundaries/huangpu_river_osm.gpkg
+  buffer_m: 200
+  node_round_m: 0.5
+
+scores:                          # EPB (geo-context) scores, git-ignored: copy from the TOSHIBA drive
+  datum: null                    # null = detect from distance to the network
+  snap_max_m: 25
+  mllm:
+    safety: shanghai_cycling_infra/epb_original/data/mllm_scores/final_image_scores_safety.csv
+    comfort: shanghai_cycling_infra/epb_original/data/mllm_scores/final_image_scores_comfort.csv
+  separation:
+    path: shanghai_cycling_infra/epb_original/data/context/street_analysis_results.csv
+    lon_col: 经度
+    lat_col: 纬度
+    label_col: 识别类别英文
+    datum: null
+    coding: {mixed_traffic: 0.0, segregation_paint_line: 0.5, segregation_fence: 1.0, segregation_green_belt: 1.0}
+
+trips:
+  glob: "D:/data/mobike_2018/*.csv"   # <-- set to the Mobike OD files on the workstation
+  encoding: utf-8
+  columns:                            # <-- map to the real column names (null if absent)
+    o_lon: start_lng
+    o_lat: start_lat
+    d_lon: end_lng
+    d_lat: end_lat
+    start: start_time
+    end: end_time
+  datum: null                         # null = detect (Mobike is usually GCJ-02)
+  min_m: 100
+  max_m: 3000
+  min_min: 1
+  max_min: 30
+  day_type_if_missing: weekend
+
+od:
+  cell_m: 500
+  min_ends: 20                        # cells with fewer trip ends are dropped
+  max_snap_m: 150
+  min_euclid_m: 300                   # adjacent-cell pairs with no meaningful path are dropped
+  max_euclid_m: 3000
+
+analysis:
+  controls: [log_dist, circuity, changes_per_km, share_main, crosses_river, cov_safety]
+  objective: [path_physical]
+  perceived: [path_safety, path_comfort]
+  permute: [path_safety, path_comfort]
+  n_perm: 200
+  cv_block_m: 1000
+  cv_folds: 5

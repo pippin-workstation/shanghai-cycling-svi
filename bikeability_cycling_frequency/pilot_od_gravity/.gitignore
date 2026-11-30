@@ -1,0 +1,6 @@
+outputs/*
+!outputs/run_log.txt
+!outputs/precheck_variation.csv
+!outputs/models_*.csv
+!outputs/summary.json
+__pycache__/

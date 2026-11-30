@@ -60,3 +60,6 @@ docker/.env
 
 # macOS resource-fork junk (AppleDouble / Finder metadata)
 ._*
+
+# Inputs of the OD pilot (small reference data)
+!bikeability_tale_of_two_cities/code/outputs/study_area/cyclable_network_shanghai.parquet
