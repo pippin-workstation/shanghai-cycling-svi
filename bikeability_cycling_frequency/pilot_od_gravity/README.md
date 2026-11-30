@@ -38,7 +38,7 @@ Draft v3 (`../writing/draft_v3_OD-only_tracked.docx`) tests whether bike-share t
 ## How to run (Windows workstation)
 
 ```powershell
-git fetch origin; git checkout pilot/od-gravity-ycy; git pull
+git fetch origin; git checkout task/od-gravity-pilot; git pull
 conda activate svipipe            # or any env with the packages below
 pip install python-igraph pyyaml scipy pyarrow geopandas
 ```
