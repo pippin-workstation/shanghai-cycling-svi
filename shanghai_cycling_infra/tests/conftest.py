@@ -19,7 +19,7 @@ from svipipe.config import Config  # noqa: E402
 EPSG = 32651
 X0, Y0 = geo.metric_transformer(EPSG).transform(121.47, 31.23)
 
-# osm_id: (highway, bridge, coordinates relative to (X0, Y0) in metres)
+# osm_id: (highway, bridge or "tunnel", coordinates relative to (X0, Y0) in metres)
 TOY_ROADS = {
     1: ("residential", None, [(-500, 0), (900, 0)]),         # west -> east
     2: ("secondary", None, [(300, 50), (300, 600)]),          # south -> north
@@ -27,6 +27,7 @@ TOY_ROADS = {
     5: ("primary", None, [(-500, 205), (500, 205)]),          # street under the viaduct
     6: ("residential", None, [(2000, 0), (2500, 0)]),         # outside the study area
     7: ("footway", None, [(-500, -100), (500, -100)]),        # excluded class
+    8: ("primary", "tunnel", [(-400, 0.5), (200, 0.5)]),      # tunnel under road 1: never matched
 }
 AREA = box(X0 - 600, Y0 - 300, X0 + 1000, Y0 + 700)
 
@@ -49,7 +50,9 @@ def toy_inputs(tmp_path_factory) -> dict:
     for osm_id, (hw, bridge, coords) in TOY_ROADS.items():
         line = LineString([(X0 + dx, Y0 + dy) for dx, dy in coords])
         rows.append({"osm_id": osm_id, "highway": hw, "name": f"road {osm_id}", "oneway": None,
-                     "bridge": bridge, "layer": "1" if bridge else None, "bicycle": None,
+                     "bridge": bridge if bridge != "tunnel" else None,
+                     "tunnel": "yes" if bridge == "tunnel" else None,
+                     "layer": {"yes": "1", "tunnel": "-1"}.get(bridge), "bicycle": None,
                      "geometry": line})
     roads = gpd.GeoDataFrame(rows, crs=EPSG).to_crs(4326)
     roads_path = d / "roads.parquet"

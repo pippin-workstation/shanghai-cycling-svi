@@ -2,7 +2,7 @@
 
 For each usable panorama:
 - nearest surface road within `max_dist_m` (fallback: nearest elevated
-  expressway), its OSM id, class, name, the snap distance and the road's
+  expressway; tunnels are never matched), its OSM id, class, name, the snap distance and the road's
   compass bearing at that point (direction in which the way is digitised);
 - distance to the nearest elevated motorway/trunk: a small distance means the
   panorama may sit on the deck or under it, which 2-D matching cannot tell;
@@ -94,7 +94,7 @@ def run(cfg: Config, limit: int | None = None) -> pd.DataFrame:
     area = load_area(cfg.path("area", must_exist=True), epsg, cfg.section("area").get("filter"))
     P = shapely.points(pts["x"].to_numpy(), pts["y"].to_numpy())
 
-    surf = roads[~roads["elevated"]].reset_index(drop=True)
+    surf = roads[~roads["elevated"] & ~roads["underground"]].reset_index(drop=True)
     elev = roads[roads["elevated"]].reset_index(drop=True)
     i_s, d_s = nearest(surf.geometry.to_numpy(), P, max_dist)
     i_e, d_e = nearest(elev.geometry.to_numpy(), P, max(elev_r, max_dist))

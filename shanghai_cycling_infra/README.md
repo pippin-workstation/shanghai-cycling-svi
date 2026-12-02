@@ -36,8 +36,8 @@ Needs Git, Miniconda (or Miniforge) and a current NVIDIA driver; Docker
 Desktop (WSL2 backend) only if the MLLM runs locally.
 
 ```powershell
-git clone git@github.com:zhengpei-xu/Tongji.git
-cd Tongji\shanghai_cycling_infra
+git clone git@github.com:pippin-workstation/shanghai-cycling-svi.git
+cd shanghai-cycling-svi\shanghai_cycling_infra
 powershell -ExecutionPolicy Bypass -File scripts\windows\setup_env.ps1 -Cuda cu124
 conda activate svipipe
 ```
@@ -62,7 +62,10 @@ huggingface-cli download nvidia/segformer-b5-finetuned-cityscapes-1024-1024 --lo
 
 ### MLLM backend
 
-EPB used `qwen-vl-plus` on DashScope (Alibaba Cloud), which is the default.
+The default is `qwen-vl-plus` on DashScope (Alibaba Cloud) with the prompts and
+sampling of the EPB Java app. The published EPB scores came from a different
+tool (Python/Flask, `qwen-vl-max`, binary answers, ±60 Elo pairing); see
+`epb_original/README.md` before calling a run a replication.
 The key is read from an environment variable and never written to a file:
 
 ```powershell
@@ -112,19 +115,26 @@ Logs go to `work_dir/logs/`. To audit only file names on another machine:
 
 ## Assumptions to check on the real data
 
-- **Datum** of the file names: the 5 samples read as WGS84; the audit decides
-  from all files (`00_audit/crs_check.csv`).
+- **Datum** of the file names: WGS84, confirmed by the workstation audit of
+  143,421 panoramas (median offset 6.6 m vs 22 m for GCJ-02; 102,843 usable).
 - **Vehicle heading** in the 2022 panoramas sits about +90° from the centre
   column (3 of 3 road samples). `orient --sample 300` measures it; if the
   spread is large, run `orient` on all panoramas and use `orientation: road_axis`.
 - **Elevated roads**: panoramas on or under a viaduct snap to the street
   below; `near_elevated` flags them.
-- **Lane separation**: the EPB YOLOv8 weights are not in the EPB materials.
-  Until they are found, use `cv.separation.backend: vlm` (validate it against
-  EPB labels with `qa`) or `none`.
+- **Lane separation**: the EPB classifier (YOLOv8s-cls, 4 classes, 3,399
+  labelled crops) is on the workstation under
+  `D:/yhx/PycharmProjects/road_separator_detector/`. Which weight file made the
+  EPB labels, and how strips were built (EPB: 1916×512 from four Baidu
+  direction images; here: four 512×512 views), is still open. Check against
+  the EPB labels with `qa` before use. DeepLabV3+ weights were not found, so
+  segmentation stays SegFormer.
 
 ## Troubleshooting
 
+- `module 'numpy' has no attribute 'ndarray'` when importing torch: the
+  environment is broken (it happened to `svipipe` on the workstation). Use a
+  fresh one; `svipipe_final` (torch 2.6 cu124, ultralytics) works there.
 - `OMP: Error #15 ... libiomp5md.dll already initialized`: two OpenMP
   runtimes (conda MKL + PyTorch). Install numpy from conda-forge (as
   `environment.yml` does); as a stopgap set `$env:KMP_DUPLICATE_LIB_OK = "TRUE"`

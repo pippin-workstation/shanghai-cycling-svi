@@ -66,6 +66,10 @@ pipeline's prompts, model and context must be switched to it.
    wins minus losses × 30, not sequential Elo. Safety, Comfort and
    Pleasantness are proper Elo.
 6. **CV weights** (DeepLabV3+, YOLOv8 lane separation) are not on the drive.
+   Update 2026-12-02: the lane-separation classifier (YOLOv8s-cls, four weight
+   files, 3,399 labelled crops, 23,901 stitched 1916×512 strips) is on the
+   workstation in `D:/yhx/PycharmProjects/road_separator_detector/`
+   (workstation repo issues #2, #3). DeepLabV3+ weights are still missing.
    The exported lane-separation results are 4-class probabilities per point,
    computed on a strip of its four views (2048×512): image classification,
    whereas the paper describes object detection.

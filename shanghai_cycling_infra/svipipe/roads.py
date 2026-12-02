@@ -24,6 +24,7 @@ def load_roads(path: str | Path, metric_epsg: int, include: list[str] | None = N
     g = g[g.geometry.notna() & ~g.geometry.is_empty]
     g = g.to_crs(metric_epsg).reset_index(drop=True)
     g["elevated"] = is_elevated(g)
+    g["underground"] = is_underground(g)
     return g
 
 
@@ -31,6 +32,12 @@ def is_elevated(g: pd.DataFrame) -> pd.Series:
     highway = g["highway"].astype(str)
     bridge = g["bridge"].astype(str) if "bridge" in g.columns else pd.Series("", index=g.index)
     return highway.isin(ELEVATED_HIGHWAYS) & bridge.isin(["yes", "viaduct"])
+
+
+def is_underground(g: pd.DataFrame) -> pd.Series:
+    """Tunnels: a panorama taken on the street above must not snap to them."""
+    tunnel = g["tunnel"].astype(str) if "tunnel" in g.columns else pd.Series("", index=g.index)
+    return tunnel.isin(["yes", "culvert"])
 
 
 def load_area(path: str | Path, metric_epsg: int, row_filter: dict | None = None):

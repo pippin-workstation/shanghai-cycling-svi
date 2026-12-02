@@ -9,8 +9,8 @@
 run_name: inner_ring_2022
 
 paths:
-  pano_dir: D:/baidu_svi/baidu_pano_innerring_3km   # TODO: copy of tongji_data/00_svi_raw/baidu_pano_innerring_3km (scripts/extract_area.py); inner_ring/ alone is enough for the EPB replication
-  work_dir: D:/xzp/shanghai_cycling_svi/work    # TODO: local NVMe with at least 100 GB free
+  pano_dir: D:/baidu_svi/baidu_pano_innerring_3km   # on the workstation since 2026-11-26: inner_ring/ 70,424 + buffer_3km/ 72,997 (scripts/extract_area.py)
+  work_dir: D:/xzp/shanghai_cycling_svi/work    # D: had 592 GB free on 2026-12-02
   models_dir: D:/models                   # CV weights (and vLLM weights if run locally)
   roads: ../bikeability_tale_of_two_cities/data/raw/shanghai/osm/shanghai_osm_highways_20261014.parquet
   area: ../bikeability_tale_of_two_cities/code/outputs/study_area/study_area_shanghai.gpkg
@@ -82,7 +82,11 @@ cv:
     views: null                 # null = all views
   separation:
     backend: ultralytics        # ultralytics (EPB weights) | vlm (zero-shot, validate first) | none
-    weights: D:/models/epb_lane_separation.pt   # TODO: EPB YOLOv8 weights (not on the TOSHIBA drive)
+    # EPB lane-separation classifier (YOLOv8s-cls, 4 classes), found on the
+    # workstation 2026-12-02 (issue #2). Provisional: which of its four weight
+    # files produced street_analysis_results.csv, and its input format (EPB
+    # strips were 1916x512 from four Baidu direction images), are issue #3.
+    weights: D:/yhx/PycharmProjects/road_separator_detector/best.pt
     class_map: {}               # model class name -> EPB class, if the names differ
     strip_views: [front, right, back, left]     # EPB classified a 4-view strip per point
     batch_size: 16
@@ -96,7 +100,9 @@ context:
     categories: [business, office, shopping, culture, sports, education, transportation]
 
 mllm:
-  # EPB scored with qwen-vl-plus on DashScope (QwenVLApiService). For a local
+  # Prompts and sampling follow the EPB Java app (qwen-vl-plus, QwenVLApiService).
+  # The published EPB scores came from the Python tool instead (qwen-vl-max,
+  # binary answers, +-60 Elo pairing): epb_original/README.md. For a local
   # model instead, use base_url http://localhost:8000/v1, model = the vLLM
   # served-model-name, and remove api_key_env.
   base_url: https://dashscope.aliyuncs.com/compatible-mode/v1
