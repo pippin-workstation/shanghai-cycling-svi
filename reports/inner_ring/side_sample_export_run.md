@@ -1,25 +1,25 @@
-# Side-sample export run (issue #4) — FAILED at Step 4
+# Side-sample export run (issue #4, round 2) — OK
 
 - Run date: 2026-12-02
-- Branch: `task/side-sample`, HEAD `8509f62 Add side-sample export, stop snapping to tunnels, sync docs`
+- Branch: `task/side-sample`, HEAD `b3f56d1 Select side-sample runs by road name; catch untagged tunnels`
 - Env: `D:/xzp/conda_envs/svipipe_final`
 - Config: `configs/inner_ring.yaml`
-- Worktree: `D:/d/xzp/shanghai_cycling_svi__side`, used so the pre-existing uncommitted `pilot_config.yaml` in the primary worktree was left untouched. The config writes `work/` to the primary repo path, so runtime outputs are under `D:/xzp/shanghai_cycling_svi/work/`.
+- Worktree: `D:/d/xzp/shanghai_cycling_svi__side`. The config writes `work/` to the primary repo path, so runtime outputs are under `D:/xzp/shanghai_cycling_svi/work/`.
 
 ## Outcome
 
-FAILED at Step 4. `scripts/export_side_sample.py --dry-run` returned `RESULT: CHECK FAILED`: only 6 run ways were selected while the check requires at least 8 (`primary` has 0 candidate ways with >= 30 panoramas, and `oneway primary/secondary` also has 0). Per the task rules no `.py`/`.yaml` file was edited, Step 5 (real export) was not run, and no zip was produced.
+OK. Re-run after the script was changed to select stretches by road name and the tunnel rule was widened. Tests passed, snap was re-run, dry-run returned `RESULT: OK` with 10 stretches, and the real export produced 430 images in a 188.83 MB zip (under the 400 MB limit). No code was edited and no installs were made.
 
 ## Step 1 — branch
 
 ```
-8509f62 Add side-sample export, stop snapping to tunnels, sync docs
+b3f56d1 Select side-sample runs by road name; catch untagged tunnels
 ```
 
 ## Step 2 — pytest
 
 ```
-75 passed in 22.06s
+76 passed in 23.84s
 ```
 
 ## Step 3 — snap report
@@ -28,38 +28,38 @@ Full content of `work/01_snap/report.md`:
 
 # Road matching
 
-- run: `inner_ring_2022`; written 2026-12-02T15:30:19+08:00; pipeline commit `8509f62587c0`
+- run: `inner_ring_2022`; written 2026-12-02T16:36:01+08:00; pipeline commit `unknown`
 - max snap distance 25 m; elevated search radius 30 m; thinning: off
 
 | | n |
 |---|---|
 | panoramas | 102,843 |
-| matched | 70,631 |
-| matched_surface | 70,378 |
-| matched_elevated_only | 253 |
-| unmatched | 32,212 |
+| matched | 70,501 |
+| matched_surface | 70,240 |
+| matched_elevated_only | 261 |
+| unmatched | 32,342 |
 | in_area | 50,923 |
-| in_area_kept | 38,019 |
-| in_area_near_elevated | 3,750 |
+| in_area_kept | 37,907 |
+| in_area_near_elevated | 3,749 |
 
-Snap distance: median 3.5 m, p90 17.2 m, p99 24.2 m.
+Snap distance: median 3.5 m, p90 17.3 m, p99 24.2 m.
 
 ## Road classes (in area, kept)
 
 | highway | n |
 |---|---|
-| residential | 11,559 |
-| service | 8,172 |
-| secondary | 5,706 |
-| primary | 5,402 |
-| tertiary | 5,161 |
-| pedestrian | 733 |
-| unclassified | 409 |
-| trunk | 317 |
-| living_street | 192 |
-| trunk_link | 153 |
+| residential | 11,536 |
+| service | 8,165 |
+| secondary | 5,705 |
+| primary | 5,379 |
+| tertiary | 5,115 |
+| pedestrian | 728 |
+| unclassified | 407 |
+| trunk | 319 |
+| living_street | 173 |
+| trunk_link | 164 |
 | primary_link | 105 |
-| tertiary_link | 62 |
+| tertiary_link | 63 |
 | secondary_link | 45 |
 | track | 3 |
 
@@ -67,80 +67,77 @@ Snap distance: median 3.5 m, p90 17.2 m, p99 24.2 m.
 
 ## Step 4 — dry-run selection summary
 
-Full content of `work/exports/side_sample/summary.md` (selection only; no images were read or written):
-
-# side_sample export
-
-- seed: 42
-- runs: 225 panoramas from 6 ways
-- random: 200 panoramas
-- images on disk: 0
-- failed reads: 0
-
-## Ways picked
-
-- WARNING: primary: only 0 candidate ways with >= 30 panoramas
-- secondary: way 47280266 (昌邑路), 45 panoramas, oneway=nan
-- secondary: way 70662723 (愚园路), 34 panoramas, oneway=nan
-- tertiary: way 131675494 (中华新路), 31 panoramas, oneway=nan
-- tertiary: way 48835982 (蒙自路), 31 panoramas, oneway=nan
-- residential: way 177768112 (昆明路), 45 panoramas, oneway=nan
-- residential: way 13909444 (巨鹿路), 39 panoramas, oneway=yes
-- WARNING: oneway primary/secondary: only 0 candidate ways with >= 30 panoramas
-
-## Checks
-
-- [ ] at least 8 run ways
-- [x] 200 random panoramas
-- [x] no failed reads
-- [x] every selected image on disk
-
-`RESULT: CHECK FAILED (see above)`
-
-## Step 5 — real export
-
-Not run. `work/exports/side_sample.zip` does not exist; no zip size is reported.
-
-## Error
-
-Command that failed (Step 4):
-
-```
-python scripts/export_side_sample.py -c configs/inner_ring.yaml --dry-run
-```
-
-Full output (24 lines):
+`RESULT: OK` with 10 stretches. Full content of the dry-run output:
 
 ```
 # side_sample export
 
 - seed: 42
-- runs: 225 panoramas from 6 ways
+- runs: 230 panoramas in 10 stretches
 - random: 200 panoramas
 - images on disk: 0
 - failed reads: 0
 
-## Ways picked
+## Stretches picked
 
-- WARNING: primary: only 0 candidate ways with >= 30 panoramas
-- secondary: way 47280266 (昌邑路), 45 panoramas, oneway=nan
-- secondary: way 70662723 (愚园路), 34 panoramas, oneway=nan
-- tertiary: way 131675494 (中华新路), 31 panoramas, oneway=nan
-- tertiary: way 48835982 (蒙自路), 31 panoramas, oneway=nan
-- residential: way 177768112 (昆明路), 45 panoramas, oneway=nan
-- residential: way 13909444 (巨鹿路), 39 panoramas, oneway=yes
-- WARNING: oneway primary/secondary: only 0 candidate ways with >= 30 panoramas
+- primary: 漕溪北路, 20 panoramas over 363 m, 5 OSM ways, oneway {'yes': 20}
+- primary: 曲阳路, 22 panoramas over 541 m, 5 OSM ways, oneway {'yes': 22}
+- secondary: 西藏南路, 23 panoramas over 524 m, 5 OSM ways, oneway {'yes': 23}
+- secondary: 东方路, 28 panoramas over 479 m, 9 OSM ways, oneway {'yes': 28}
+- tertiary: 制造局路, 21 panoramas over 585 m, 1 OSM ways, oneway {'yes': 21}
+- tertiary: 蒙自路, 24 panoramas over 580 m, 2 OSM ways, oneway {}
+- residential: 世纪大道, 23 panoramas over 313 m, 3 OSM ways, oneway {'yes': 23}
+- residential: 富城路, 21 panoramas over 572 m, 2 OSM ways, oneway {}
+- oneway primary/secondary: 曹杨路, 23 panoramas over 439 m, 4 OSM ways, oneway {'yes': 23}
+- oneway primary/secondary: 江苏路, 25 panoramas over 575 m, 5 OSM ways, oneway {'yes': 25}
 
 ## Checks
 
-- [ ] at least 8 run ways
+- [x] at least 8 stretches
 - [x] 200 random panoramas
 - [x] no failed reads
 - [x] every selected image on disk
 
-RESULT: CHECK FAILED (see above)
+RESULT: OK
 ```
 
-## Suggested follow-up (not performed)
+## Step 5 — real export summary
 
-The `at least 8 run ways` check is a selection criterion in `scripts/export_side_sample.py`. It needs either a lower min-panoramas-per-way threshold or an extra candidate way from another road class. Changing that is a code edit and was explicitly out of scope for this task, so it was left to the issue owner.
+`RESULT: OK`. Full content of `work/exports/side_sample/summary.md`:
+
+# side_sample export
+
+- seed: 42
+- runs: 230 panoramas in 10 stretches
+- random: 200 panoramas
+- images on disk: 430
+- failed reads: 0
+- zip: D:\xzp\shanghai_cycling_svi\work\exports\side_sample.zip (198 MB)
+
+## Stretches picked
+
+- primary: 漕溪北路, 20 panoramas over 363 m, 5 OSM ways, oneway {'yes': 20}
+- primary: 曲阳路, 22 panoramas over 541 m, 5 OSM ways, oneway {'yes': 22}
+- secondary: 西藏南路, 23 panoramas over 524 m, 5 OSM ways, oneway {'yes': 23}
+- secondary: 东方路, 28 panoramas over 479 m, 9 OSM ways, oneway {'yes': 28}
+- tertiary: 制造局路, 21 panoramas over 585 m, 1 OSM ways, oneway {'yes': 21}
+- tertiary: 蒙自路, 24 panoramas over 580 m, 2 OSM ways, oneway {}
+- residential: 世纪大道, 23 panoramas over 313 m, 3 OSM ways, oneway {'yes': 23}
+- residential: 富城路, 21 panoramas over 572 m, 2 OSM ways, oneway {}
+- oneway primary/secondary: 曹杨路, 23 panoramas over 439 m, 4 OSM ways, oneway {'yes': 23}
+- oneway primary/secondary: 江苏路, 25 panoramas over 575 m, 5 OSM ways, oneway {'yes': 25}
+
+## Checks
+
+- [x] at least 8 stretches
+- [x] 200 random panoramas
+- [x] no failed reads
+- [x] every selected image on disk
+
+Zip size (MB): 188.83 (198,005,812 bytes)
+
+Zip path (local): `D:/xzp/shanghai_cycling_svi/work/exports/side_sample.zip` — not committed, to be copied to the Mac by the user.
+
+## Errors
+
+None. All five steps exited 0.
