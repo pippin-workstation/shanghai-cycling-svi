@@ -92,3 +92,14 @@ def test_orient_check_pages(toy_panos, make_cfg):
     snap.run(cfg)
     pages = views.orient_check(cfg, n=4)
     assert pages and all(p.exists() for p in pages)
+
+
+def test_is_underground_catches_untagged_tunnels():
+    import pandas as pd
+    from svipipe.roads import is_underground
+    g = pd.DataFrame({
+        "tunnel": ["yes", None, None, None, "building_passage"],
+        "layer": [None, "-1", None, "1", None],
+        "name": ["a", "b", "长江路隧道", "c", "d"],
+    })
+    assert is_underground(g).tolist() == [True, True, True, False, False]

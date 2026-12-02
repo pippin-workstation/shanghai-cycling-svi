@@ -35,9 +35,15 @@ def is_elevated(g: pd.DataFrame) -> pd.Series:
 
 
 def is_underground(g: pd.DataFrame) -> pd.Series:
-    """Tunnels: a panorama taken on the street above must not snap to them."""
-    tunnel = g["tunnel"].astype(str) if "tunnel" in g.columns else pd.Series("", index=g.index)
-    return tunnel.isin(["yes", "culvert"])
+    """Tunnels and their ramps: a panorama taken on the street above must not
+    snap to them. OSM tags them inconsistently in Shanghai (about 100 ways named
+    "...隧道" carry no tunnel tag), so any of: tunnel=yes/culvert, a negative
+    layer, or "隧道" in the name."""
+    idx = g.index
+    tunnel = g["tunnel"].astype(str) if "tunnel" in g.columns else pd.Series("", index=idx)
+    layer = pd.to_numeric(g["layer"], errors="coerce") if "layer" in g.columns else pd.Series(float("nan"), index=idx)
+    name = g["name"].fillna("").astype(str) if "name" in g.columns else pd.Series("", index=idx)
+    return tunnel.isin(["yes", "culvert"]) | (layer < 0) | name.str.contains("隧道", regex=False)
 
 
 def load_area(path: str | Path, metric_epsg: int, row_filter: dict | None = None):

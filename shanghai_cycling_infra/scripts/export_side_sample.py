@@ -2,11 +2,12 @@
 
 Needs stage 1 (`snap`) to have run. Selects, from 01_snap/points.parquet:
 
-- runs: for each class in RUN_CLASSES, N_WAYS OSM ways with at least MIN_PANOS
-  panoramas (in the study area, surface road, not near an elevated road, snap
-  distance <= MAX_SNAP_M), plus N_WAYS one-way primary/secondary ways. From
-  each way, at most MAX_PER_WAY consecutive panoramas (ordered along the way,
-  window centred on the middle of the way);
+- runs: for each class in RUN_CLASSES, N_RUNS stretches of different named
+  roads, plus N_RUNS stretches of one-way primary/secondary roads (dual
+  carriageways). A stretch = up to MAX_PER_RUN panoramas with the same road
+  name within RADIUS_M of a random seed panorama (in the study area, surface
+  road, not near an elevated road, snap distance <= MAX_SNAP_M), at least
+  MIN_RUN of them, ordered along the road;
 - random: N_RANDOM other in-area panoramas, whatever their snap result (to
   estimate how many panoramas are off-street).
 
@@ -39,9 +40,10 @@ from svipipe.imageio import read_bgr, write_jpeg  # noqa: E402
 
 RUN_CLASSES = ["primary", "secondary", "tertiary", "residential"]
 ONEWAY_CLASSES = ["primary", "secondary"]
-N_WAYS = 2
-MIN_PANOS = 30
-MAX_PER_WAY = 60
+N_RUNS = 2          # stretches per group
+MIN_RUN = 20        # panoramas a stretch needs
+MAX_PER_RUN = 60
+RADIUS_M = 300.0    # stretch = same road name within this distance of a seed panorama
 MAX_SNAP_M = 15.0
 N_RANDOM = 200
 OUT_SIZE = (2048, 1024)
@@ -52,27 +54,41 @@ def eligible_for_runs(p: pd.DataFrame) -> pd.Series:
             & ~p["near_elevated"].astype(bool) & (p["snap_dist_m"] <= MAX_SNAP_M))
 
 
-def pick_ways(p: pd.DataFrame, classes: list[str], oneway: bool | None, exclude: set,
-              rng: np.random.Generator) -> tuple[list[int], int]:
-    """Up to N_WAYS way ids of the given classes with >= MIN_PANOS panoramas."""
-    q = p[p["highway"].isin(classes)]
+def _oneway(q: pd.DataFrame) -> pd.Series:
+    return q["oneway"].astype(str).str.lower().isin(["yes", "true", "1"])
+
+
+def stretch(g: pd.DataFrame, rng: np.random.Generator) -> pd.DataFrame:
+    """Up to MAX_PER_RUN panoramas of one road name within RADIUS_M of a random
+    seed panorama, ordered along the road (first principal axis). OSM splits
+    big roads into short ways (per block, per carriageway), so a stretch is
+    built from the road name, not from one way."""
+    s = g.iloc[int(rng.integers(len(g)))]
+    d = np.hypot(g["x"] - s["x"], g["y"] - s["y"])
+    h = g[d <= RADIUS_M].assign(_d=d[d <= RADIUS_M]).nsmallest(MAX_PER_RUN, "_d")
+    xy = h[["x", "y"]].to_numpy() - h[["x", "y"]].to_numpy().mean(axis=0)
+    axis = np.linalg.svd(xy, full_matrices=False)[2][0] if len(h) > 1 else np.array([1.0, 0.0])
+    return h.assign(_t=xy @ axis).sort_values("_t").drop(columns=["_d", "_t"])
+
+
+def pick_runs(p: pd.DataFrame, classes: list[str], oneway: bool | None, taken: set,
+              rng: np.random.Generator) -> tuple[list[pd.DataFrame], int]:
+    """Up to N_RUNS stretches of different named roads of the given classes."""
+    q = p[p["highway"].isin(classes) & p["road_name"].notna()]
     if oneway is True:
-        q = q[q["oneway"].astype(str).str.lower().isin(["yes", "true", "1"])]
-    counts = q.groupby("road_osm_id").size()
-    cand = sorted(int(w) for w in counts[counts >= MIN_PANOS].index if int(w) not in exclude)
-    if not cand:
-        return [], 0
-    chosen = rng.choice(cand, size=min(N_WAYS, len(cand)), replace=False)
-    return [int(w) for w in chosen], len(cand)
-
-
-def window(g: pd.DataFrame) -> pd.DataFrame:
-    """At most MAX_PER_WAY consecutive panoramas around the middle of the way."""
-    g = g.sort_values("along_m")
-    if len(g) <= MAX_PER_WAY:
-        return g
-    start = (len(g) - MAX_PER_WAY) // 2
-    return g.iloc[start:start + MAX_PER_WAY]
+        q = q[_oneway(q)]
+    counts = q.groupby("road_name").size()
+    cand = sorted(n for n in counts[counts >= MIN_RUN].index if n not in taken)
+    order = rng.permutation(len(cand)) if cand else []
+    out = []
+    for k in order:
+        h = stretch(q[q["road_name"] == cand[k]], rng)
+        if len(h) >= MIN_RUN:
+            out.append(h)
+            taken.add(cand[k])
+        if len(out) == N_RUNS:
+            break
+    return out, len(cand)
 
 
 def select(points: pd.DataFrame, seed: int) -> tuple[pd.DataFrame, list[str]]:
@@ -81,23 +97,27 @@ def select(points: pd.DataFrame, seed: int) -> tuple[pd.DataFrame, list[str]]:
     picked, notes, taken = [], [], set()
     groups = [(c, [c], None) for c in RUN_CLASSES] + [("oneway primary/secondary", ONEWAY_CLASSES, True)]
     for label, classes, oneway in groups:
-        ways, n_cand = pick_ways(p, classes, oneway, taken, rng)
-        if len(ways) < N_WAYS:
-            notes.append(f"WARNING: {label}: only {n_cand} candidate ways with >= {MIN_PANOS} panoramas")
-        for w in ways:
-            taken.add(w)
-            g = window(p[p["road_osm_id"] == w]).copy()
+        runs, n_cand = pick_runs(p, classes, oneway, taken, rng)
+        if len(runs) < N_RUNS:
+            notes.append(f"WARNING: {label}: only {len(runs)} stretch(es) of >= {MIN_RUN} panoramas "
+                         f"({n_cand} candidate road names)")
+        for g in runs:
+            g = g.copy()
             g["set"] = "runs"
             g["run_group"] = label
+            g["run_id"] = f"{label}: {g['road_name'].iloc[0]}"
             g["run_order"] = np.arange(len(g))
             picked.append(g)
-            notes.append(f"{label}: way {w} ({g['road_name'].iloc[0]}), {len(g)} panoramas, "
-                         f"oneway={g['oneway'].iloc[0]}")
-    runs = pd.concat(picked) if picked else points.iloc[:0].assign(set=[], run_group=[], run_order=[])
+            span = float(np.hypot(g["x"].iloc[-1] - g["x"].iloc[0], g["y"].iloc[-1] - g["y"].iloc[0]))
+            ow = g["oneway"].astype(str).value_counts().to_dict()
+            notes.append(f"{label}: {g['road_name'].iloc[0]}, {len(g)} panoramas over {span:.0f} m, "
+                         f"{g['road_osm_id'].nunique()} OSM ways, oneway {ow}")
+    runs = pd.concat(picked) if picked else points.iloc[:0].assign(set=[], run_group=[], run_id=[], run_order=[])
     pool = points[points["in_area"] & ~points["pano_id"].isin(runs["pano_id"])]
     rand = pool.sample(n=min(N_RANDOM, len(pool)), random_state=seed).copy()
     rand["set"] = "random"
     rand["run_group"] = ""
+    rand["run_id"] = ""
     rand["run_order"] = -1
     return pd.concat([runs, rand], ignore_index=True), notes
 
@@ -121,7 +141,7 @@ def main() -> int:
 
     sel, notes = select(points, a.seed)
     sel["file"] = sel["relpath"].map(lambda r: Path(r).name)
-    cols = ["set", "run_group", "run_order", "file", "pano_id", "relpath", "lon", "lat", "matched",
+    cols = ["set", "run_group", "run_id", "run_order", "file", "pano_id", "relpath", "lon", "lat", "matched",
             "match_type", "road_osm_id", "highway", "road_name", "oneway", "snap_dist_m",
             "near_elevated", "along_m", "bearing_deg"]
     sel[cols].to_csv(out / "side_sample.csv", index=False, encoding="utf-8-sig")
@@ -149,18 +169,18 @@ def main() -> int:
     on_disk = sum(1 for _ in out.rglob("*.jpg"))
     lines = ["# side_sample export", "",
              f"- seed: {a.seed}",
-             f"- runs: {n_runs} panoramas from {sel.loc[sel['set'] == 'runs', 'road_osm_id'].nunique()} ways",
+             f"- runs: {n_runs} panoramas in {sel.loc[sel['set'] == 'runs', 'run_id'].nunique()} stretches",
              f"- random: {n_rand} panoramas",
              f"- images on disk: {on_disk}",
              f"- failed reads: {len(failed)}"]
     if not a.dry_run:
         zsize = (cfg.work_dir / "exports" / "side_sample.zip").stat().st_size / 1e6
         lines.append(f"- zip: {cfg.work_dir / 'exports' / 'side_sample.zip'} ({zsize:.0f} MB)")
-    lines += ["", "## Ways picked", ""] + [f"- {n}" for n in notes]
+    lines += ["", "## Stretches picked", ""] + [f"- {n}" for n in notes]
     if failed:
         lines += ["", "## Failed reads", ""] + [f"- {f}" for f in failed[:50]]
     checks = {
-        "at least 8 run ways": sel.loc[sel["set"] == "runs", "road_osm_id"].nunique() >= 8,
+        "at least 8 stretches": sel.loc[sel["set"] == "runs", "run_id"].nunique() >= 8,
         f"{N_RANDOM} random panoramas": n_rand == N_RANDOM,
         "no failed reads": not failed,
         "every selected image on disk": a.dry_run or on_disk == len(sel),
