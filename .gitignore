@@ -60,3 +60,6 @@ docker/.env
 
 # macOS resource-fork junk (AppleDouble / Finder metadata)
 ._*
+
+# Machine-only files (local configs, imported exports)
+local/

@@ -12,6 +12,7 @@ under `work/` are not version-controlled — see "Data and environment" below.
 
 ```
 .
+├── AGENTS.md                        # how the Mac and the workstation work together (read first)
 ├── shanghai_cycling_infra/          # main pipeline (the svipipe package)
 │   ├── svipipe/                     # stage implementations: audit / snap / views / cv / mllm ...
 │   ├── tests/                       # pytest suite (75 tests)
@@ -22,6 +23,7 @@ under `work/` are not version-controlled — see "Data and environment" below.
 │   ├── environment.yml
 │   └── README.md                    # full stage-by-stage pipeline documentation
 ├── bikeability_tale_of_two_cities/  # reference data: study-area gpkg + OSM road-network parquet
+├── reports/tasks/                   # one report per task issue (from _TEMPLATE.md)
 └── reports/inner_ring/              # published audit report (runbook step 5)
     ├── report.md
     ├── crs_check.csv
@@ -70,26 +72,17 @@ on each machine:
 - **Secrets**: `DASHSCOPE_API_KEY` and similar are supplied via environment
   variables only and are never written to files.
 
-## Two-machine collaboration (different sites)
+## Two-machine collaboration
 
-This is a public repository, synced over SSH without passwords:
+**Read [`AGENTS.md`](AGENTS.md)**: roles (Mac = planner, workstation =
+executor), machine paths, the task cycle (issue → `task/<n>-<slug>` branch →
+report in `reports/tasks/`), the executor's rules and what may enter git.
+New tasks use the "Task" issue template; reports use
+`reports/tasks/_TEMPLATE.md`.
 
 ```bash
-# First-time clone (second machine)
 git clone git@github.com:pippin-workstation/shanghai-cycling-svi.git
-
-# Daily
-git pull          # second machine fetches the latest code and reports
-git add . && git commit -m "message" && git push   # push changes from either side
 ```
-
-Conventions:
-
-- The second machine only browses/modifies code and reports; heavy computation
-  stays on the workstation.
-- Always `git pull` before editing to avoid diverging branches.
-- Do not `git add` large files (images, parquet, model weights) — they are
-  already excluded by `.gitignore`.
 
 ## Quick verification (on a machine with the environment)
 
